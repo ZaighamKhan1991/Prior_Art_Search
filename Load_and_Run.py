@@ -28,8 +28,8 @@ def match_input_claims():
 	global top_patents
 	for file in os.listdir(fileDirectory):
 		print(file)
-		with gzip.open(os.getcwd()+'\\All_Claims_Rolled_up\\'+file,"wb") as f:
-			cpickle.dump(patent_data,f,protocol=-1)
+		with gzip.open(fileDirectory+file,"rb") as f:
+			patent_data = cpickle.load(f)
 		now = datetime.now()
 		current_time = now.strftime("%H:%M:%S")
 		print("Hello 1",current_time)
