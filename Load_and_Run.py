@@ -37,7 +37,7 @@ def match_input_claims():
 		patentnumber_claims_sim['patent_number']=patent_data['patent_id'].iloc[1:]
 		patentnumber_claims_sim['new_claims']=patent_data['new_claims'].iloc[1:]
 		del patent_data
-		with open(os.getcwd()+'\\Dictionary\\'+file,"rb") as f:
+		with gzip.open(os.getcwd()+'\\Dictionary\\'+file,"rb") as f:
 			dictionary = cpickle.load(f)
 		with gzip.open(os.getcwd()+'\\tf-idf\\'+file,"rb") as f:
 			tfidf = cpickle.load(f)
