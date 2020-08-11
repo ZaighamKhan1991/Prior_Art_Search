@@ -8,6 +8,7 @@ import json
 from nltk.corpus import stopwords
 import nltk
 import multiprocessing
+from gensim.summarization import summarize, keywords
 from multiprocessing import Queue
 
 def remove_stop_words(cut_keyword):
@@ -17,6 +18,14 @@ def remove_stop_words(cut_keyword):
         if w not in stop_words:
             filtered_sentence.append(w)
     cut_keyword = filtered_sentence
+    return cut_keyword
+
+def remove_anagram(cut_keyword):
+    filtered_sentence = []
+    for w in cut_keyword:
+        if len(w) >=3:
+            filtered_sentence.append(w)
+    cut_keyword=filtered_sentence
     return cut_keyword
 
 
@@ -134,16 +143,13 @@ def multi_proc_script(input_string, output_filename):
         f.write(cpc_group_count_json + '\n')
 
     print("Getting Keywords")
-    keywords_patents = [[word for word, pos in nltk.pos_tag(nltk.word_tokenize(doc)) if pos in 'NNP' or pos in 'JJ'] for doc in
-             top_patents['abstract']]
-    keywords_patents_json = keywords_patents.to_json(orient='records')
+    keywords_patents = '. '.join(top_patents['abstract'])
+    tokenized = nltk.word_tokenize(keywords_patents)
+    keyword = [word for word, pos in nltk.pos_tag(tokenized) if pos in 'NNP' or pos in 'JJ']
+    keyword = remove_stop_words(keyword)
+    keyword = remove_anagram(keyword)
+    keyword = list(dict.fromkeys(keyword))
     file_name=output_filename + 'keywords_patents.json'
     print("Writing keywords to file")
     with open(script_directory+ '/output/' + file_name, 'w') as f:
-        f.write(keywords_patents_json + '\n')
-
-
-
-
-
-
+        json.dump(keyword,f)
