@@ -115,7 +115,7 @@ def multi_proc_script(input_string, output_filename):
 
     top_patents = rets.merge(patent_data_info, how="inner", left_on=rets['patent_number'].astype(str),
                              right_on=patent_data_info['number'].astype(str))
-    top_patents = top_patents.drop(columns='key_0')
+    top_patents = top_patents.drop(columns=['key_0','id','filename','withdrawn'])
     print("Writing patent data")
 
     top_patents_json = top_patents.to_json(orient='records')
@@ -129,7 +129,7 @@ def multi_proc_script(input_string, output_filename):
         cpc = cpickle.load(f)
     top_patents = top_patents.merge(cpc, how="inner", left_on=top_patents['patent_number'].astype(str),
                                     right_on=cpc['patent_id'].astype(str))
-    top_patents = top_patents.drop(columns='key_0')
+    top_patents = top_patents.drop(columns=['key_0','section_id','subsection_id','group_id','subgroup_id','sequence'])
 
     temp = pd.DataFrame(top_patents.all_subgroup_id.str.split(',').tolist(), index=top_patents.patent_number).stack()
     temp = temp.reset_index()[[0, 'patent_number']]
