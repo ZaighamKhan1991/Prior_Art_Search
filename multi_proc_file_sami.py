@@ -5,13 +5,16 @@ import _pickle as cpickle
 import gzip
 import gc
 import json
+
+from gensim.parsing.preprocessing import STOPWORDS
 from nltk.corpus import stopwords
 import nltk
 import multiprocessing
 from gensim.summarization import summarize, keywords
 from multiprocessing import Queue
+import gensim
 
-def remove_stop_words(cut_keyword):
+def remove_stop_words_nltk(cut_keyword):
     stop_words = set(stopwords.words('english'))
     filtered_sentence = []
     for w in cut_keyword:
@@ -19,6 +22,14 @@ def remove_stop_words(cut_keyword):
             filtered_sentence.append(w)
     cut_keyword = filtered_sentence
     return cut_keyword
+
+def remove_stop_words_gensim(cut_keyword):
+    all_stopwords_gensim = STOPWORDS
+
+    stop_words = set(stopwords.words('english'))
+    filtered_sentence = []
+    tokens_without_sw = [word for word in cut_keyword if not word in all_stopwords_gensim]
+    return tokens_without_sw
 
 def remove_anagram(cut_keyword):
     filtered_sentence = []
@@ -32,7 +43,7 @@ def remove_anagram(cut_keyword):
 def run_all_in_one(input_string, file, sema, queue):
     tokenized = nltk.word_tokenize(input_string.lower())
     keyword = [word for word, pos in nltk.pos_tag(tokenized) if pos in 'NNP' or pos in 'JJ']
-    cut_keyword = remove_stop_words(keyword)
+    cut_keyword = remove_stop_words_gensim(keyword)
     cut_keyword = list(dict.fromkeys(cut_keyword))
 
     script_directory = os.getcwd() + '/scripts'
@@ -115,7 +126,7 @@ def multi_proc_script(input_string, output_filename):
 
     top_patents = rets.merge(patent_data_info, how="inner", left_on=rets['patent_number'].astype(str),
                              right_on=patent_data_info['number'].astype(str))
-    top_patents = top_patents.drop(columns=['key_0','id','filename','withdrawn'])
+    top_patents = top_patents.drop(columns='key_0')
     print("Writing patent data")
 
     top_patents_json = top_patents.to_json(orient='records')
@@ -129,7 +140,7 @@ def multi_proc_script(input_string, output_filename):
         cpc = cpickle.load(f)
     top_patents = top_patents.merge(cpc, how="inner", left_on=top_patents['patent_number'].astype(str),
                                     right_on=cpc['patent_id'].astype(str))
-    top_patents = top_patents.drop(columns=['key_0','section_id','subsection_id','group_id','subgroup_id','sequence'])
+    top_patents = top_patents.drop(columns='key_0')
 
     temp = pd.DataFrame(top_patents.all_subgroup_id.str.split(',').tolist(), index=top_patents.patent_number).stack()
     temp = temp.reset_index()[[0, 'patent_number']]
@@ -146,7 +157,7 @@ def multi_proc_script(input_string, output_filename):
     keywords_patents = '. '.join(top_patents['abstract'])
     tokenized = nltk.word_tokenize(keywords_patents)
     keyword = [word for word, pos in nltk.pos_tag(tokenized) if pos in 'NNP' or pos in 'JJ']
-    keyword = remove_stop_words(keyword)
+    keyword = remove_stop_words_gensim(keyword)
     keyword = remove_anagram(keyword)
     keyword = list(dict.fromkeys(keyword))
     file_name=output_filename + 'keywords_patents.json'
