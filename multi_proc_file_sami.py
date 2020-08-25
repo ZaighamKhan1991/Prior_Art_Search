@@ -147,9 +147,12 @@ def multi_proc_script(input_string, output_filename):
     temp.columns = ['all_subgroup_id', 'patent_number']
     temp['group_id'] = temp['all_subgroup_id'].str[:4]
     cpc_group_count=temp.groupby('group_id', as_index=False)['patent_number'].count().sort_values(by='patent_number', ascending=False)
-    cpc_group_count_json = cpc_group_count.to_json(orient='records')
     file_name=output_filename + 'group_count.json'
     print("Writing group count to file")
+    cpc_group = pd.read_csv(script_directory+'/CPC_Category/cpc_definition.txt', sep='->')
+    cpc_group_count = cpc_group_count.merge(cpc_group, how="left", left_on=cpc_group_count['group_id'].astype(str),
+                                            right_on=cpc_group['Group'].astype(str))
+    cpc_group_count_json = cpc_group_count.to_json(orient='records')
     with open(script_directory+ '/output/' + file_name, 'w') as f:
         f.write(cpc_group_count_json + '\n')
 
